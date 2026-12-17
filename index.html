@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="See what's left today, tick it done, and add the next thing in the widget.">
+  <meta name="theme-color" content="#e6e0d4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Daymark">
+  <title>Daymark</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    try {
+      var saved = JSON.parse(localStorage.getItem("daymark.v1") || "null");
+      var theme = saved && saved.settings && saved.settings.theme === "ink" ? "ink" : "paper";
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "ink" ? "#141311" : "#e6e0d4");
+    } catch (error) {}
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="drag">
+        <div class="kicker-row">
+          <p class="kicker" id="kicker">Today</p>
+        </div>
+        <div class="hero">
+          <p class="count" id="count">0</p>
+          <p class="caption" id="caption">left today</p>
+        </div>
+        <div class="track" id="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Finished today">
+          <div class="fill" id="fill"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button type="button" id="btn-focus" aria-label="Focus on the next task" aria-pressed="false" title="Next up">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.25"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" id="btn-search" aria-label="Search" title="Search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.1"/><path d="M10.4 10.4 13.5 13.5"/></svg>
+        </button>
+        <button type="button" id="btn-settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7M2.5 11.5h9"/></svg>
+        </button>
+        <button type="button" id="btn-min" class="app-only" aria-label="Minimize" title="Minimize">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+        </button>
+        <button type="button" id="btn-close" class="app-only" aria-label="Hide" title="Hide">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4 4 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="search-row" class="search-row" hidden>
+      <input id="search" type="search" placeholder="Search tasks" autocomplete="off" aria-label="Search tasks">
+    </div>
+    <div id="chips" class="chips"></div>
+    <main id="list"></main>
+    <div id="popover" hidden></div>
+    <p id="live" class="sr" aria-live="polite"></p>
+
+    <footer id="footer">
+      <div id="toast" class="toast" hidden></div>
+      <form id="composer" class="composer" autocomplete="off">
+        <label for="add-input">Add more</label>
+        <input id="add-input" type="text" placeholder="What needs doing?" maxlength="500" enterkeyhint="done" autocomplete="off" spellcheck="false">
+      </form>
+      <p class="hint" id="hint">tomorrow · 9am · #home · every day</p>
+    </footer>
+    <button type="button" id="resize-grip" class="resize-grip" aria-label="Resize widget" title="Drag to resize"></button>
+
+    <section id="settings" hidden>
+      <div class="settings-bar">
+        <h2>Settings</h2>
+        <button type="button" id="settings-close">Back</button>
+      </div>
+      <div class="settings-body">
+        <section>
+          <h3>Size</h3>
+          <div class="segmented" id="size-switch">
+            <button type="button" data-size="slim">Slim</button>
+            <button type="button" data-size="desk">Desk</button>
+            <button type="button" data-size="board">Board</button>
+          </div>
+          <p class="help" id="size-readout">380 × 680</p>
+          <p class="help">Or drag the corner of the widget.</p>
+        </section>
+        <section>
+          <h3>Look</h3>
+          <div class="segmented" id="theme-switch">
+            <button type="button" data-theme-value="paper">Paper</button>
+            <button type="button" data-theme-value="ink">Ink</button>
+          </div>
+          <label class="check-row"><input type="checkbox" id="set-compact"> Compact</label>
+        </section>
+        <section class="app-only">
+          <h3>Widget</h3>
+          <label class="check-row"><input type="checkbox" id="set-top"> Stay on top</label>
+          <label class="check-row"><input type="checkbox" id="set-spaces"> Show on every desktop</label>
+          <label class="check-row"><input type="checkbox" id="set-login"> Open at login</label>
+          <label class="check-row" for="set-opacity">Opacity</label>
+          <input id="set-opacity" type="range" min="0.8" max="1" step="0.02" value="1" aria-label="Opacity">
+        </section>
+        <section>
+          <h3>Lists</h3>
+          <div id="settings-lists"></div>
+          <button type="button" id="new-list">New list</button>
+        </section>
+        <section class="app-only">
+          <h3>Mac and PC</h3>
+          <p class="help">Point both computers at one daymark.json in iCloud Drive or OneDrive. The latest save wins.</p>
+          <div class="row-buttons">
+            <button type="button" id="sync-open">Use a file</button>
+            <button type="button" id="sync-create">Create a file</button>
+          </div>
+          <p id="sync-status" class="help">Not sharing yet.</p>
+          <button type="button" id="sync-disconnect" hidden>Stop sharing</button>
+        </section>
+        <section id="browser-sync-note">
+          <h3>Mac and PC</h3>
+          <p class="help">Install Daymark on each computer and point them at the same file in iCloud Drive or OneDrive. On a phone, export this list and import it there.</p>
+        </section>
+        <section>
+          <h3>File</h3>
+          <div class="row-buttons">
+            <button type="button" id="export-btn">Export</button>
+            <button type="button" id="import-btn">Import</button>
+          </div>
+          <input id="import-input" type="file" accept="application/json,.json" hidden>
+        </section>
+        <section>
+          <h3>Recently deleted</h3>
+          <div id="deleted-list"></div>
+        </section>
+        <section>
+          <h3>Shortcuts</h3>
+          <p class="help">Add more · Ctrl N or ⌘ N</p>
+          <p class="help">Search · Ctrl F or ⌘ F</p>
+          <p class="help">Show Daymark · Ctrl Alt D or ⌘ Option D</p>
+        </section>
+        <p class="version">Daymark 1.0</p>
+        <section class="app-only">
+          <button type="button" class="quit" id="quit-btn">Quit Daymark</button>
+        </section>
+      </div>
+    </section>
+  </div>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

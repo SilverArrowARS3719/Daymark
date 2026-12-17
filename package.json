@@ -1,0 +1,52 @@
+{
+  "name": "daymark",
+  "productName": "Daymark",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A to-do widget for Mac, Windows, and iPhone. Tick what's done and add what's next without leaving it.",
+  "author": "VA",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node scripts/logic.test.js",
+    "install-app": "node scripts/install-app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "electron": "latest",
+    "electron-builder": "latest"
+  },
+  "build": {
+    "appId": "com.daymark.widget",
+    "productName": "Daymark",
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "index.html",
+      "app.js",
+      "logic.js",
+      "styles.css",
+      "manifest.webmanifest",
+      "sw.js",
+      "favicon.svg",
+      "icon-512.png",
+      "apple-touch-icon.png",
+      "fonts/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "target": ["dir"]
+    },
+    "win": {
+      "target": ["dir"],
+      "signAndEditExecutable": false
+    }
+  }
+}
