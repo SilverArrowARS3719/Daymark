@@ -102,13 +102,20 @@ html[data-theme="ink"] #app {
 
 body:not(.is-app) .app-only { display: none; }
 html:has(body.is-app),
-body.is-app { background: transparent; }
+body.is-app {
+  background: transparent;
+  overflow: hidden;
+  border-radius: 44px;
+}
 body.is-app #browser-sync-note { display: none; }
 body.is-app #app {
-  border-radius: 36px;
+  border-radius: 44px;
   border: 0;
   box-shadow: none;
+  background: var(--paper);
 }
+body.is-app footer { padding: 8px 18px 22px; }
+body.is-app .resize-grip { right: 16px; bottom: 16px; }
 
 .top { position: relative; padding: 14px 16px 6px; flex: none; }
 .drag { -webkit-app-region: drag; padding-right: 8px; user-select: none; }
@@ -562,7 +569,7 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--accent);
   #app {
     width: var(--widget-w);
     height: min(var(--widget-h), calc(100% - 48px));
-    border-radius: 36px;
+    border-radius: 44px;
   }
 }
 

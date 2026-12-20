@@ -42,7 +42,11 @@
     "mac": {
       "category": "public.app-category.productivity",
       "identity": null,
-      "target": ["dir"]
+      "hardenedRuntime": false,
+      "notarize": false,
+      "gatekeeperAssess": false,
+      "icon": "build/icon.png",
+      "target": ["zip"]
     },
     "win": {
       "target": ["dir"],

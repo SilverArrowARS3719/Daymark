@@ -72,7 +72,7 @@ function applyRoundedShape() {
   const bounds = win.getBounds();
   const width = bounds.width;
   const height = bounds.height;
-  const radius = Math.min(36, Math.floor(width / 2), Math.floor(height / 2));
+  const radius = Math.min(44, Math.floor(width / 2), Math.floor(height / 2));
   const rects = [{ x: 0, y: radius, width, height: height - radius * 2 }];
   for (let y = 0; y < radius; y += 1) {
     const dy = radius - y - 0.5;
