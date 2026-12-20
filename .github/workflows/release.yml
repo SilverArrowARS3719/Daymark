@@ -1,0 +1,70 @@
+name: Build Daymark
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --mac zip --${{ matrix.arch }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Name the Mac download
+        run: |
+          zip=$(ls release/*.zip | head -n 1)
+          mv "$zip" "release/Daymark-mac-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daymark-mac-${{ matrix.arch }}
+          path: release/Daymark-mac-${{ matrix.arch }}.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --win zip --x64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Name the Windows download
+        shell: bash
+        run: |
+          zip=$(ls release/*.zip | head -n 1)
+          mv "$zip" release/Daymark-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daymark-windows-x64
+          path: release/Daymark-windows-x64.zip
+
+  release:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 && gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/Daymark-mac-arm64.zip dist/Daymark-mac-x64.zip dist/Daymark-windows-x64.zip --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, run Daymark.exe."

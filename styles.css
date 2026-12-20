@@ -101,12 +101,13 @@ html[data-theme="ink"] #app {
 }
 
 body:not(.is-app) .app-only { display: none; }
+html:has(body.is-app),
 body.is-app { background: transparent; }
 body.is-app #browser-sync-note { display: none; }
 body.is-app #app {
-  border-radius: 28px 28px 0 0;
-  border: 1px solid var(--line);
-  box-shadow: 0 18px 40px rgba(40, 28, 16, 0.16);
+  border-radius: 36px;
+  border: 0;
+  box-shadow: none;
 }
 
 .top { position: relative; padding: 14px 16px 6px; flex: none; }
@@ -561,7 +562,7 @@ input[type="range"] { width: 100%; margin-top: 8px; accent-color: var(--accent);
   #app {
     width: var(--widget-w);
     height: min(var(--widget-h), calc(100% - 48px));
-    border-radius: 28px 28px 0 0;
+    border-radius: 36px;
   }
 }
 

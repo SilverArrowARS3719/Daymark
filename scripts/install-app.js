@@ -40,8 +40,16 @@ function findNamed(dir, name) {
 
 function installWindows(exe) {
   const destDir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "Programs", "Daymark");
-  spawnSync("taskkill", ["/IM", "Daymark.exe", "/F"], { stdio: "ignore" });
-  fs.rmSync(destDir, { recursive: true, force: true });
+  spawnSync("taskkill", ["/IM", "Daymark.exe", "/F", "/T"], { stdio: "ignore" });
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      fs.rmSync(destDir, { recursive: true, force: true });
+      break;
+    } catch (error) {
+      if (attempt === 7) throw error;
+      spawnSync("powershell", ["-NoProfile", "-Command", "Start-Sleep -Milliseconds 250"], { stdio: "ignore" });
+    }
+  }
   fs.mkdirSync(path.dirname(destDir), { recursive: true });
   fs.cpSync(path.dirname(exe), destDir, { recursive: true });
   const target = path.join(destDir, "Daymark.exe");

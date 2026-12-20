@@ -67,6 +67,23 @@ function saveBounds() {
   }, 250);
 }
 
+function applyRoundedShape() {
+  if (!win || win.isDestroyed() || process.platform !== "win32" || typeof win.setShape !== "function") return;
+  const bounds = win.getBounds();
+  const width = bounds.width;
+  const height = bounds.height;
+  const radius = Math.min(36, Math.floor(width / 2), Math.floor(height / 2));
+  const rects = [{ x: 0, y: radius, width, height: height - radius * 2 }];
+  for (let y = 0; y < radius; y += 1) {
+    const dy = radius - y - 0.5;
+    const dx = Math.ceil(radius - Math.sqrt(Math.max(0, radius * radius - dy * dy)));
+    const rowWidth = Math.max(1, width - dx * 2);
+    rects.push({ x: dx, y, width: rowWidth, height: 1 });
+    rects.push({ x: dx, y: height - 1 - y, width: rowWidth, height: 1 });
+  }
+  win.setShape(rects);
+}
+
 function createWindow() {
   const bounds = loadBounds() || defaultBounds();
   win = new BrowserWindow({
@@ -83,8 +100,8 @@ function createWindow() {
     fullscreenable: false,
     alwaysOnTop: true,
     skipTaskbar: false,
-    hasShadow: true,
-    roundedCorners: false,
+    hasShadow: false,
+    roundedCorners: true,
     show: false,
     backgroundColor: "#00000000",
     autoHideMenuBar: true,
@@ -100,8 +117,14 @@ function createWindow() {
   win.setAlwaysOnTop(true, "floating");
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
   win.loadFile(path.join(__dirname, "..", "index.html"));
-  win.once("ready-to-show", () => win.show());
-  win.on("resize", saveBounds);
+  win.once("ready-to-show", () => {
+    applyRoundedShape();
+    win.show();
+  });
+  win.on("resize", () => {
+    applyRoundedShape();
+    saveBounds();
+  });
   win.on("move", saveBounds);
   win.on("close", (event) => {
     if (!app.isQuitting) {
