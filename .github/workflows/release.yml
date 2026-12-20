@@ -33,7 +33,12 @@ jobs:
           npx electron-builder --mac zip --${{ matrix.arch }} 2>&1 | tee build.log
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
-            echo "::error::$(tail -n 30 build.log | tr '\n' ' | ')"
+            {
+              echo "Mac build failed"
+              echo '```'
+              tail -n 40 build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             exit "$status"
           fi
       - name: Name the Mac download
