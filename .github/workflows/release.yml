@@ -93,14 +93,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          find dist -type f | sort
-          arm=$(find dist -name "Daymark-mac-arm64.zip" -print -quit)
-          win=$(find dist -name "Daymark-windows-x64.zip" -print -quit)
-          intel=$(find dist -name "Daymark-mac-x64.zip" -print -quit)
-          test -n "$arm"
-          test -n "$win"
-          files="$arm $win"
-          if [ -n "$intel" ]; then files="$files $intel"; fi
-          gh release view latest >/dev/null 2>&1 && gh release delete latest --yes --cleanup-tag || true
-          gh release create latest $files --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, run Daymark.exe."
+          set +e
+          (
+            echo "Downloaded files"
+            find dist -type f | sort
+            arm=$(find dist -name "Daymark-mac-arm64.zip" -print -quit)
+            win=$(find dist -name "Daymark-windows-x64.zip" -print -quit)
+            intel=$(find dist -name "Daymark-mac-x64.zip" -print -quit)
+            if [ -z "$arm" ] || [ -z "$win" ]; then
+              echo "A required download is missing."
+              exit 1
+            fi
+            files="$arm $win"
+            if [ -n "$intel" ]; then files="$files $intel"; fi
+            gh release view latest >/dev/null 2>&1 && gh release delete latest --yes --cleanup-tag
+            gh release create latest $files --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, run Daymark.exe."
+          ) > publish.log 2>&1
+          status=$?
+          cat publish.log
+          {
+            echo "## Release"
+            echo '```'
+            cat publish.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

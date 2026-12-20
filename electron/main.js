@@ -103,6 +103,7 @@ function createWindow() {
     hasShadow: false,
     roundedCorners: true,
     show: false,
+    icon: path.join(__dirname, "..", "icon-512.png"),
     backgroundColor: "#00000000",
     autoHideMenuBar: true,
     webPreferences: {
