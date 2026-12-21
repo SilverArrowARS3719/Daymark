@@ -20,7 +20,7 @@ npm run install-app
 - **Windows:** `%LOCALAPPDATA%\Programs\Daymark\Daymark.exe`, plus a Start menu shortcut named Daymark. It opens when the install finishes.
 - **Mac:** `/Applications/Daymark.app`. It opens when the install finishes. The install has to run on the Mac. A Mac can also download `Daymark-mac-arm64.zip` or `Daymark-mac-x64.zip` from the repository Releases page, unzip it, and move `Daymark.app` into Applications. If macOS blocks the first open, right-click the app and choose Open.
 
-The window is the widget. Drag it to a corner. Drag the corner grip, or choose Slim, Desk, or Board in Settings, to change its size. It stays on top of the desktop, on every Space. Hide puts it in the menu bar or system tray. Quit is in the tray menu, and in Settings.
+The window is the widget. It uses the web view already on the computer, Edge WebView2 on Windows and WebKit on a Mac. Drag it to a corner. Drag the corner grip, or choose Slim, Desk, or Board in Settings, to change its size. It stays on top of the desktop, on every Space. Hide puts it in the menu bar or system tray. Quit is in the tray menu, and in Settings.
 
 On a phone, turn on GitHub Pages for the repository root, open that site, then Share → Add to Home Screen. It opens as Daymark, with the same ticks and the same Add more field.
 
@@ -74,3 +74,5 @@ npm install
 npm test
 npm start
 ```
+
+`npm start` builds the desktop app with the tools already on the computer and opens it. Windows needs the Edge WebView2 Runtime. A Mac build has to be made on a Mac.

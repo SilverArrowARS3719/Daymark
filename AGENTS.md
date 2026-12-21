@@ -15,7 +15,7 @@ Mac installs to `/Applications/Daymark.app`. If that folder is not writable, the
 
 A Mac can also download a built app from the repository Releases page: `Daymark-mac-arm64.zip` for Apple silicon, or `Daymark-mac-x64.zip` for an Intel Mac. Unzip it and move `Daymark.app` into Applications. If macOS blocks the first open, the person opens it with right-click, then Open.
 
-The window is the widget. It does not need a port, a browser, or a chosen folder. Do not claim a port. Do not run `npm start` instead of `npm run install-app`.
+The window is the widget. It does not need a port, a browser, or a chosen folder. Do not claim a port. Do not run `npm start` instead of `npm run install-app`. Windows uses the Edge WebView2 Runtime already on the PC. A Mac build uses the system web view and has to be made on a Mac.
 
 If `npm install` or `npm run install-app` fails, show the error and stop. Do not copy files into Applications by hand and do not invent another install path.
 

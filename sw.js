@@ -5,6 +5,7 @@ const FILES = [
   "./styles.css",
   "./app.js",
   "./logic.js",
+  "./desktop.js",
   "./manifest.webmanifest",
   "./favicon.svg",
   "./icon-512.png",

@@ -24,21 +24,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
       - name: Build the Mac zip
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           set +e
-          npx electron-builder --mac dir --${{ matrix.arch }} > build.log 2>&1
+          node scripts/build-app.js > build.log 2>&1
           status=$?
           if [ "$status" -eq 0 ]; then
-            app=$(find release -name "Daymark.app" -type d -print -quit)
-            if [ -z "$app" ]; then
+            if [ ! -d release/Daymark.app ]; then
               echo "Daymark.app was not produced." >> build.log
               status=1
             else
-              ditto -c -k --sequesterRsrc --keepParent "$app" "release/Daymark-mac-${{ matrix.arch }}.zip" >> build.log 2>&1
+              ditto -c -k --sequesterRsrc --keepParent release/Daymark.app "release/Daymark-mac-${{ matrix.arch }}.zip" >> build.log 2>&1
               status=$?
             fi
           fi
@@ -66,15 +62,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npx electron-builder --win zip --x64
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - name: Name the Windows download
-        shell: bash
-        run: |
-          zip=$(ls release/*.zip | head -n 1)
-          mv "$zip" release/Daymark-windows-x64.zip
+      - run: node scripts/build-app.js
+      - name: Zip the Windows app
+        shell: powershell
+        run: Compress-Archive -Path release/win-unpacked/* -DestinationPath release/Daymark-windows-x64.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Daymark-windows-x64
@@ -107,7 +98,7 @@ jobs:
             files="$arm $win"
             if [ -n "$intel" ]; then files="$files $intel"; fi
             gh release view latest >/dev/null 2>&1 && gh release delete latest --yes --cleanup-tag
-            gh release create latest $files --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, run Daymark.exe."
+            gh release create latest $files --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, unzip and run Daymark.exe."
           ) > publish.log 2>&1
           status=$?
           cat publish.log

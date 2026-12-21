@@ -2,16 +2,16 @@ const { spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { migrate } = require("./migrate-storage");
 
 const root = path.join(__dirname, "..");
 process.chdir(root);
-process.env.CSC_IDENTITY_AUTO_DISCOVERY = "false";
 
 function run(command, args) {
   const result = spawnSync(command, args, {
     cwd: root,
     stdio: "inherit",
-    shell: process.platform === "win32",
+    shell: false,
     env: process.env,
   });
   if (result.status !== 0) {
@@ -22,20 +22,6 @@ function run(command, args) {
 
 function psQuote(value) {
   return "'" + String(value).replace(/'/g, "''") + "'";
-}
-
-function findNamed(dir, name) {
-  if (!fs.existsSync(dir)) return null;
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.name === name) return full;
-    if (entry.isDirectory()) {
-      const nested = findNamed(full, name);
-      if (nested) return nested;
-    }
-  }
-  return null;
 }
 
 function installWindows(exe) {
@@ -59,6 +45,7 @@ function installWindows(exe) {
     "$S = $W.CreateShortcut(" + psQuote(link) + ")",
     "$S.TargetPath = " + psQuote(target),
     "$S.WorkingDirectory = " + psQuote(destDir),
+    "$S.IconLocation = " + psQuote(target),
     "$S.Description = 'Daymark to-do widget'",
     "$S.Save()",
   ].join("\n");
@@ -100,28 +87,25 @@ function installMac(appPath) {
   console.log(installed);
 }
 
-if (!fs.existsSync(path.join(root, "node_modules", "electron"))) {
-  run("npm", ["install"]);
-}
+try { migrate(); } catch (error) { console.error(error); }
 
-const arch = process.arch === "arm64" ? "arm64" : "x64";
 if (process.platform === "win32") {
-  run("npx", ["electron-builder", "--win", "dir", "--" + arch]);
-  const exe = findNamed(path.join(root, "release"), "Daymark.exe");
-  if (!exe) {
+  run(process.execPath, [path.join(root, "scripts", "build-app.js")]);
+  const exe = path.join(root, "release", "win-unpacked", "Daymark.exe");
+  if (!fs.existsSync(exe)) {
     console.error("The Windows app was not produced in release/.");
     process.exit(1);
   }
   installWindows(exe);
 } else if (process.platform === "darwin") {
-  run("npx", ["electron-builder", "--mac", "dir", "--" + arch]);
-  const appPath = findNamed(path.join(root, "release"), "Daymark.app");
-  if (!appPath) {
+  run(process.execPath, [path.join(root, "scripts", "build-app.js")]);
+  const appPath = path.join(root, "release", "Daymark.app");
+  if (!fs.existsSync(appPath)) {
     console.error("The Mac app was not produced in release/.");
     process.exit(1);
   }
   installMac(appPath);
 } else {
-  console.log("This installer supports Windows and Mac. Run npm start to open Daymark here.");
+  console.log("This installer supports Windows and Mac.");
   process.exit(1);
 }

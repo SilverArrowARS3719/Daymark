@@ -1339,7 +1339,7 @@ async function boot() {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) checkDue();
   });
-  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0 && !window.daymark && !/^(localhost|127\.0\.0\.1|daymark\.local)$/.test(location.hostname)) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 }
