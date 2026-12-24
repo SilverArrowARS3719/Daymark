@@ -10,50 +10,55 @@ permissions:
 
 jobs:
   mac:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-          - arch: x64
-            runner: macos-15-intel
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build the Mac zip
+      - name: Build the Mac zips
         run: |
           set +e
-          node scripts/build-app.js > build.log 2>&1
-          status=$?
-          if [ "$status" -eq 0 ]; then
-            if [ ! -d release/Daymark.app ]; then
-              echo "Daymark.app was not produced." >> build.log
-              status=1
-            else
-              ditto -c -k --sequesterRsrc --keepParent release/Daymark.app "release/Daymark-mac-${{ matrix.arch }}.zip" >> build.log 2>&1
-              status=$?
+          : > build.log
+          status=0
+          for arch in arm64 x64; do
+            echo "Building Mac $arch" >> build.log
+            DAYMARK_ARCH="$arch" node scripts/build-app.js >> build.log 2>&1
+            build_status=$?
+            if [ "$build_status" -ne 0 ]; then
+              status=$build_status
+              break
             fi
-          fi
+            if [ ! -d release/Daymark.app ]; then
+              echo "Daymark.app was not produced for $arch." >> build.log
+              status=1
+              break
+            fi
+            ditto -c -k --sequesterRsrc --keepParent release/Daymark.app "release/Daymark-mac-${arch}.zip" >> build.log 2>&1
+            zip_status=$?
+            if [ "$zip_status" -ne 0 ]; then
+              status=$zip_status
+              break
+            fi
+          done
           cat build.log
           exit "$status"
       - name: Show the Mac build log
         if: always()
         run: |
           {
-            echo "## Mac ${{ matrix.arch }} build"
+            echo "## Mac build"
             echo '```'
-            if [ -f build.log ]; then tail -n 80 build.log; else echo "No build log"; fi
+            if [ -f build.log ]; then tail -n 120 build.log; else echo "No build log"; fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: Daymark-mac-${{ matrix.arch }}
-          path: release/Daymark-mac-${{ matrix.arch }}.zip
+          name: Daymark-mac
+          path: |
+            release/Daymark-mac-arm64.zip
+            release/Daymark-mac-x64.zip
 
   windows:
     runs-on: windows-latest
@@ -87,7 +92,7 @@ jobs:
   release:
     needs: [mac, windows]
     runs-on: ubuntu-latest
-    if: always() && github.ref == 'refs/heads/main' && needs.windows.result == 'success'
+    if: always() && github.ref == 'refs/heads/main' && needs.windows.result == 'success' && needs.mac.result == 'success'
     steps:
       - uses: actions/download-artifact@v4
         with:

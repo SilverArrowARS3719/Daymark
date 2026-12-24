@@ -194,8 +194,15 @@ async function buildWindows() {
   return out;
 }
 
+function macArch() {
+  const requested = String(process.env.DAYMARK_ARCH || "").toLowerCase();
+  if (requested === "arm64") return "arm64";
+  if (requested === "x64" || requested === "x86_64") return "x86_64";
+  return process.arch === "arm64" ? "arm64" : "x86_64";
+}
+
 function buildMac() {
-  const arch = process.arch === "arm64" ? "arm64" : "x86_64";
+  const arch = macArch();
   const outApp = path.join(root, "release", "Daymark.app");
   const macOS = path.join(outApp, "Contents", "MacOS");
   const resources = path.join(outApp, "Contents", "Resources");

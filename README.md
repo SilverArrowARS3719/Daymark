@@ -4,13 +4,7 @@ A to-do widget for Mac, Windows, and iPhone. You see what is left today, tick it
 
 ## Install it as an app
 
-An agent installing this should follow `AGENTS.md` in this folder.
-
-Publish this folder on GitHub, then give Cursor the link and say:
-
-> Install Daymark as an app and move it to my applications.
-
-From the project folder, that runs:
+From the project folder:
 
 ```bash
 npm install
@@ -59,13 +53,7 @@ Extra, so it is a widget rather than a notebook:
 - A shared file between Mac and Windows.
 - A quiet nudge at a task's time when the window is hidden.
 
-Worth adding later, if you want to go further:
-
-- A passcode on the list.
-- One list two people can tick.
-- A reminder that still fires after a restart, through the system calendar.
-- Scan a page into a task.
-- An iPhone Lock Screen button for the top task. Typing stays in Daymark, because Apple's widget gallery has no text field. That is why the Mac and Windows version is a window you keep on the desktop, and the iPhone version is the Home Screen app.
+On iPhone, Daymark is the Home Screen app. Typing stays in Daymark, because Apple's widget gallery has no text field.
 
 ## Develop
 

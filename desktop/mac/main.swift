@@ -6,8 +6,10 @@ import Carbon.HIToolbox
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate {
     var window: NSWindow!
     var webView: WKWebView!
-    var lastMouseDown: NSEvent?
-    var resizeMonitor: Any?
+    var dragTimer: Timer?
+    var dragStartMouse = NSPoint.zero
+    var dragStartOrigin = NSPoint.zero
+    var resizeTimer: Timer?
     var resizeStartMouse = NSPoint.zero
     var resizeStartFrame = NSRect.zero
     var statusItem: NSStatusItem!
@@ -30,10 +32,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         buildWindow()
         buildTray()
         registerHotKey()
-        NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
-            self.lastMouseDown = event
-            return event
-        }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -189,9 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "app:quit":
             NSApp.terminate(nil)
         case "window:drag":
-            if let event = dragEvent() {
-                window.performDrag(with: event)
-            }
+            beginDrag()
         case "window:on-top":
             window.level = flag(args, 0) ? .floating : .normal
         case "window:spaces":
@@ -381,13 +377,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         return nil
     }
 
-    func dragEvent() -> NSEvent? {
-        if let event = NSApp.currentEvent, event.type == .leftMouseDown || event.type == .leftMouseDragged {
-            return event
-        }
-        return lastMouseDown
-    }
-
     func applySize(width: Int, height: Int) {
         var frame = window.frame
         let top = frame.origin.y + frame.size.height
@@ -396,18 +385,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.setFrame(frame, display: true)
     }
 
+    func beginDrag() {
+        endDrag()
+        dragStartMouse = NSEvent.mouseLocation
+        dragStartOrigin = window.frame.origin
+        dragTimer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            if NSEvent.pressedMouseButtons & 1 == 0 {
+                self.endDrag()
+                self.saveBounds()
+                return
+            }
+            let now = NSEvent.mouseLocation
+            var frame = self.window.frame
+            frame.origin.x = self.dragStartOrigin.x + (now.x - self.dragStartMouse.x)
+            frame.origin.y = self.dragStartOrigin.y + (now.y - self.dragStartMouse.y)
+            self.window.setFrame(frame, display: true)
+        }
+        if let dragTimer = dragTimer {
+            RunLoop.main.add(dragTimer, forMode: .common)
+        }
+    }
+
+    func endDrag() {
+        dragTimer?.invalidate()
+        dragTimer = nil
+    }
+
     func beginResize() {
         endResize()
         resizeStartMouse = NSEvent.mouseLocation
         resizeStartFrame = window.frame
-        resizeMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { event in
-            if event.type == .leftMouseUp {
+        resizeTimer = Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            if NSEvent.pressedMouseButtons & 1 == 0 {
                 self.endResize()
                 self.saveBounds()
-                return event
+                return
             }
             self.updateResize()
-            return event
+        }
+        if let resizeTimer = resizeTimer {
+            RunLoop.main.add(resizeTimer, forMode: .common)
         }
     }
 
@@ -425,10 +444,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     func endResize() {
-        if let monitor = resizeMonitor {
-            NSEvent.removeMonitor(monitor)
-            resizeMonitor = nil
-        }
+        resizeTimer?.invalidate()
+        resizeTimer = nil
     }
 
     func clamp(_ width: Int, _ height: Int) -> (Int, Int) {
