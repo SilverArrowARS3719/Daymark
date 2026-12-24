@@ -110,11 +110,36 @@ function pickWebView2(vendor) {
 }
 
 function findCsc() {
+  const windir = process.env.WINDIR || "C:\\Windows";
   const candidates = [
-    path.join(process.env.WINDIR || "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"),
-    path.join(process.env.WINDIR || "C:\\Windows", "Microsoft.NET", "Framework", "v4.0.30319", "csc.exe"),
+    path.join(windir, "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"),
+    path.join(windir, "Microsoft.NET", "Framework", "v4.0.30319", "csc.exe"),
   ];
-  return candidates.find((file) => fs.existsSync(file)) || null;
+  const found = candidates.find((file) => fs.existsSync(file));
+  if (found) return found;
+  const roots = [
+    path.join(process.env["ProgramFiles"] || "C:\\Program Files", "Microsoft Visual Studio"),
+    path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Microsoft Visual Studio"),
+  ];
+  function walk(dir, depth) {
+    if (depth > 6 || !fs.existsSync(dir)) return null;
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (error) { return null; }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isFile() && entry.name.toLowerCase() === "csc.exe") return full;
+      if (entry.isDirectory()) {
+        const nested = walk(full, depth + 1);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  }
+  for (const rootDir of roots) {
+    const hit = walk(rootDir, 0);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function makeIcon(dest) {

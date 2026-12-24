@@ -780,7 +780,7 @@ function clampWidgetSize(width, height) {
   };
 }
 
-function applyWidgetSize(width, height, save) {
+function applyWidgetSize(width, height, save, syncWindow) {
   const size = clampWidgetSize(width, height);
   const app = document.getElementById("app");
   app.style.setProperty("--widget-w", size.width + "px");
@@ -791,7 +791,7 @@ function applyWidgetSize(width, height, save) {
     const preset = WIDGET_SIZES[button.dataset.size];
     button.classList.toggle("is-on", !!(preset && preset[0] === size.width && preset[1] === size.height));
   });
-  if (window.daymark && window.daymark.setSize) window.daymark.setSize(size.width, size.height);
+  if (syncWindow !== false && window.daymark && window.daymark.setSize) window.daymark.setSize(size.width, size.height);
   if (save) {
     state.settings.widgetWidth = size.width;
     state.settings.widgetHeight = size.height;
@@ -1145,12 +1145,17 @@ function bindEvents() {
   grip.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    event.stopPropagation();
+    if (window.daymark && window.daymark.resize) {
+      window.daymark.resize();
+      return;
+    }
     try { grip.setPointerCapture(event.pointerId); } catch (error) {}
     const startX = event.screenX;
     const startY = event.screenY;
     const box = document.getElementById("app").getBoundingClientRect();
-    const startW = document.body.classList.contains("is-app") ? window.innerWidth : box.width;
-    const startH = document.body.classList.contains("is-app") ? window.innerHeight : box.height;
+    const startW = box.width;
+    const startH = box.height;
     function move(ev) {
       applyWidgetSize(startW + (ev.screenX - startX), startH + (ev.screenY - startY), false);
     }
@@ -1163,6 +1168,16 @@ function bindEvents() {
     grip.addEventListener("pointermove", move);
     grip.addEventListener("pointerup", up);
     grip.addEventListener("pointercancel", up);
+  });
+
+  let sizeSaveTimer = null;
+  window.addEventListener("resize", () => {
+    if (!document.body.classList.contains("is-app")) return;
+    applyWidgetSize(window.innerWidth, window.innerHeight, false, false);
+    clearTimeout(sizeSaveTimer);
+    sizeSaveTimer = setTimeout(() => {
+      applyWidgetSize(window.innerWidth, window.innerHeight, true, false);
+    }, 180);
   });
 
   document.getElementById("theme-switch").addEventListener("click", (event) => {

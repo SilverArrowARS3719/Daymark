@@ -9,6 +9,8 @@
   let nextId = 1;
   const pending = new Map();
   const listeners = { sync: [], focus: [] };
+  const interactive = "button, input, textarea, select, a, .resize-grip, .task, .chip, #settings, #popover, .composer, .panel";
+  let dragStart = null;
 
   function send(payload) {
     const text = JSON.stringify(payload);
@@ -62,6 +64,7 @@
     setBackground: () => call("window:background"),
     getSize: () => call("window:get-size"),
     setSize: (width, height) => call("window:set-size", [width, height]),
+    resize: () => call("window:resize"),
     setOpenAtLogin: (value) => call("app:login", [!!value]),
     setTray: (text) => call("tray:text", [text]),
     chooseSync: (mode) => call("sync:choose", [mode]),
@@ -76,8 +79,20 @@
 
   document.addEventListener("mousedown", (event) => {
     if (event.button !== 0) return;
-    if (event.target.closest("button, input, textarea, select, a, .resize-grip")) return;
-    if (!event.target.closest(".drag")) return;
+    if (event.target.closest(interactive)) return;
+    event.preventDefault();
+    const selection = window.getSelection();
+    if (selection) selection.removeAllRanges();
+    dragStart = { x: event.screenX, y: event.screenY };
+  });
+
+  document.addEventListener("mousemove", (event) => {
+    if (!dragStart || event.buttons !== 1) return;
+    if (Math.hypot(event.screenX - dragStart.x, event.screenY - dragStart.y) < 3) return;
+    dragStart = null;
     call("window:drag");
   });
+
+  document.addEventListener("mouseup", () => { dragStart = null; });
+  document.addEventListener("dragstart", (event) => event.preventDefault());
 })();

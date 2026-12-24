@@ -72,7 +72,11 @@ namespace DaymarkApp
         bool quitting;
         bool ready;
         bool migratedReload;
+        bool resizing;
+        Point resizeMouse;
+        Size resizeStart;
         System.Windows.Forms.Timer watchTimer;
+        System.Windows.Forms.Timer resizeTimer;
 
         public WidgetForm()
         {
@@ -268,6 +272,11 @@ namespace DaymarkApp
                 ApplyShape();
                 return new Dictionary<string, object> { { "width", Width }, { "height", Height } };
             }
+            if (method == "window:resize")
+            {
+                BeginResize();
+                return null;
+            }
             if (method == "app:login") { SetLogin(Flag(args, 0)); return null; }
             if (method == "tray:text")
             {
@@ -433,6 +442,35 @@ namespace DaymarkApp
                 if (enabled) key.SetValue("Daymark", "\"" + Application.ExecutablePath + "\"");
                 else key.DeleteValue("Daymark", false);
             }
+        }
+
+        void BeginResize()
+        {
+            Native.ReleaseCapture();
+            resizing = true;
+            resizeMouse = Cursor.Position;
+            resizeStart = Size;
+            if (resizeTimer == null)
+            {
+                resizeTimer = new System.Windows.Forms.Timer { Interval = 16 };
+                resizeTimer.Tick += OnResizeTick;
+            }
+            resizeTimer.Start();
+        }
+
+        void OnResizeTick(object sender, EventArgs e)
+        {
+            if (!resizing) return;
+            if (Control.MouseButtons != MouseButtons.Left)
+            {
+                resizing = false;
+                resizeTimer.Stop();
+                SaveBounds();
+                return;
+            }
+            Point now = Cursor.Position;
+            Size = Clamp(resizeStart.Width + now.X - resizeMouse.X, resizeStart.Height + now.Y - resizeMouse.Y);
+            ApplyShape();
         }
 
         void ApplyShape()

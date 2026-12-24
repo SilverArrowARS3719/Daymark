@@ -6,6 +6,10 @@ import Carbon.HIToolbox
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate {
     var window: NSWindow!
     var webView: WKWebView!
+    var lastMouseDown: NSEvent?
+    var resizeMonitor: Any?
+    var resizeStartMouse = NSPoint.zero
+    var resizeStartFrame = NSRect.zero
     var statusItem: NSStatusItem!
     var watcher: DispatchSourceFileSystemObject?
     var watchPath: String?
@@ -26,6 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         buildWindow()
         buildTray()
         registerHotKey()
+        NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            self.lastMouseDown = event
+            return event
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -181,7 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "app:quit":
             NSApp.terminate(nil)
         case "window:drag":
-            if let event = NSApp.currentEvent {
+            if let event = dragEvent() {
                 window.performDrag(with: event)
             }
         case "window:on-top":
@@ -205,10 +213,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return ["width": Int(window.frame.width), "height": Int(window.frame.height)]
         case "window:set-size":
             let next = clamp(Int(number(args, 0, Double(window.frame.width))), Int(number(args, 1, Double(window.frame.height))))
-            var frame = window.frame
-            frame.size = NSSize(width: next.0, height: next.1)
-            window.setFrame(frame, display: true)
+            applySize(width: next.0, height: next.1)
             return ["width": next.0, "height": next.1]
+        case "window:resize":
+            beginResize()
         case "app:login":
             setLogin(flag(args, 0))
         case "tray:text":
@@ -371,6 +379,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let number = value as? Int { return Double(number) }
         if let number = value as? NSNumber { return number.doubleValue }
         return nil
+    }
+
+    func dragEvent() -> NSEvent? {
+        if let event = NSApp.currentEvent, event.type == .leftMouseDown || event.type == .leftMouseDragged {
+            return event
+        }
+        return lastMouseDown
+    }
+
+    func applySize(width: Int, height: Int) {
+        var frame = window.frame
+        let top = frame.origin.y + frame.size.height
+        frame.size = NSSize(width: width, height: height)
+        frame.origin.y = top - frame.size.height
+        window.setFrame(frame, display: true)
+    }
+
+    func beginResize() {
+        endResize()
+        resizeStartMouse = NSEvent.mouseLocation
+        resizeStartFrame = window.frame
+        resizeMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { event in
+            if event.type == .leftMouseUp {
+                self.endResize()
+                self.saveBounds()
+                return event
+            }
+            self.updateResize()
+            return event
+        }
+    }
+
+    func updateResize() {
+        let now = NSEvent.mouseLocation
+        let next = clamp(
+            Int(resizeStartFrame.width + (now.x - resizeStartMouse.x)),
+            Int(resizeStartFrame.height - (now.y - resizeStartMouse.y))
+        )
+        var frame = resizeStartFrame
+        let top = resizeStartFrame.origin.y + resizeStartFrame.size.height
+        frame.size = NSSize(width: next.0, height: next.1)
+        frame.origin.y = top - frame.size.height
+        window.setFrame(frame, display: true)
+    }
+
+    func endResize() {
+        if let monitor = resizeMonitor {
+            NSEvent.removeMonitor(monitor)
+            resizeMonitor = nil
+        }
     }
 
     func clamp(_ width: Int, _ height: Int) -> (Int, Int) {
