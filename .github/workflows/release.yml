@@ -94,6 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     if: always() && github.ref == 'refs/heads/main' && needs.windows.result == 'success' && needs.mac.result == 'success'
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -101,6 +102,7 @@ jobs:
       - name: Publish the downloads
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set +e
           (
@@ -115,8 +117,8 @@ jobs:
             fi
             files="$arm $win"
             if [ -n "$intel" ]; then files="$files $intel"; fi
-            gh release view latest >/dev/null 2>&1 && gh release delete latest --yes --cleanup-tag
-            gh release create latest $files --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, unzip and run Daymark.exe."
+            gh release view latest --repo "$GH_REPO" >/dev/null 2>&1 && gh release delete latest --repo "$GH_REPO" --yes --cleanup-tag
+            gh release create latest $files --repo "$GH_REPO" --title "Daymark" --notes "Mac and Windows downloads. Unzip, then move Daymark into Applications on a Mac. On Windows, unzip and run Daymark.exe."
           ) > publish.log 2>&1
           status=$?
           cat publish.log
@@ -126,4 +128,7 @@ jobs:
             cat publish.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::$(tr '\n' ' ' < publish.log)"
+          fi
           exit "$status"
